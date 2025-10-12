@@ -25,16 +25,26 @@ def load_excel_row(excel_path, row_num):
     
     return row_data, headers
 
-def extract_image_urls(row_data, headers):
+def extract_image_urls(row_data, headers, verbose=False):
     img_cols = ["Image1", "Image2", "Image3", "Image4", "Image5"]
     row_cells = []
     for col in img_cols:
         if col in headers:
-            row_cells.append(str(row_data.get(col) or ""))
+            cell_val = str(row_data.get(col) or "")
+            row_cells.append(cell_val)
+            if verbose and cell_val:
+                print(f"  DEBUG: {col} = {cell_val}")
         else:
             row_cells.append("")
     
+    if verbose:
+        print(f"  DEBUG: Calling collect_row_urls with {len(row_cells)} cells")
+    
     urls = image_upload.collect_row_urls(row_cells, max_count=5)
+    
+    if verbose:
+        print(f"  DEBUG: collect_row_urls returned {len(urls)} URLs")
+    
     return urls
 
 def main():
@@ -44,6 +54,8 @@ def main():
     parser.add_argument("--tokens", default="ebay_tokens.json", help="Path to eBay tokens JSON")
     parser.add_argument("--dry-run", action="store_true", help="Dry run mode (no API calls)")
     parser.add_argument("--add-suffix", action="store_true", help="Add unique suffix to Title to avoid duplicates")
+    parser.add_argument("--verbose", "-v", action="store_true", help="Verbose debug output")
+    parser.add_argument("--skip-validation", action="store_true", help="Skip URL validation (for network issues)")
     args = parser.parse_args()
 
     print("=" * 80)
@@ -71,7 +83,21 @@ def main():
     print()
 
     print("Extracting and validating image URLs...")
-    urls = extract_image_urls(row_data, headers)
+    if args.verbose:
+        print("  DEBUG: Starting URL extraction...")
+    
+    if args.skip_validation:
+        print("  ⚠ WARNING: Skipping URL validation (--skip-validation flag)")
+        img_cols = ["Image1", "Image2", "Image3", "Image4", "Image5"]
+        urls = []
+        for col in img_cols:
+            if col in headers:
+                cell_val = str(row_data.get(col) or "")
+                normalized = image_upload.normalize_url(cell_val)
+                if normalized:
+                    urls.append(normalized)
+    else:
+        urls = extract_image_urls(row_data, headers, verbose=args.verbose)
     print(f"✓ {len(urls)} / 5 images validated successfully")
     for i, url in enumerate(urls, 1):
         print(f"  [{i}] {url}")
