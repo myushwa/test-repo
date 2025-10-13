@@ -1,0 +1,4 @@
+# eBay Draft Listing Template
+# Lines starting with # are comments and will be preserved
+# Do not modify the header row
+Action,Custom label,Category ID,Title,UPC,Price,Quantity,Item photo URLs,Condition,Description,Format
