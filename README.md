@@ -48,6 +48,28 @@ IMAGE_DIR=C:/Users/yuki-haru/Documents/eBayImages/work
 EXCEL_PATH=C:/Users/yuki-haru/Documents/メイン管理データ.xlsx
 ```
 
+#### Windows環境での注意事項
+
+Windows環境で複数の`.env`ファイルが存在する場合、`python-dotenv`が正しく環境変数を読み込めないことがあります。この場合、PowerShellで環境変数を直接設定してから実行してください：
+
+```powershell
+# test-repoディレクトリに移動
+cd C:\Users\yuki-haru\Documents\test-repo
+
+# 環境変数を設定
+$env:EXCEL_PATH="C:/Users/yuki-haru/Documents/メイン管理データ.xlsx"
+$env:PUBLIC_BASE_URL="https://djc-kiku.biz/eBayImages"
+$env:IMAGE_DIR="C:/Users/yuki-haru/eBayImages"
+
+# パイプラインを実行
+python ebay_pipeline.py --row 2 --dry-run
+```
+
+**重要**: 
+- パスは**フォワードスラッシュ (`/`)** を使用してください
+- 環境変数はPowerShellセッションごとに設定が必要です
+- 他の`.env`ファイルは削除しないでください（他のスクリプトで使用されている可能性があります）
+
 ### 4. eBayトークンの設定
 
 `ebay_tokens.json` ファイルを作成（`ebay_tokens_template.json`を参考）:
@@ -75,20 +97,48 @@ python create_sample_excel.py
 
 ### ドライラン（API呼び出しなし）
 
+**Linux環境:**
 ```bash
 python ebay_pipeline.py --row 2 --dry-run --env sample.env
 ```
 
+**Windows環境（PowerShell）:**
+```powershell
+# 環境変数を設定（セッションごとに1回）
+$env:EXCEL_PATH="C:/Users/yuki-haru/Documents/メイン管理データ.xlsx"
+$env:PUBLIC_BASE_URL="https://djc-kiku.biz/eBayImages"
+$env:IMAGE_DIR="C:/Users/yuki-haru/eBayImages"
+
+# パイプラインを実行
+python ebay_pipeline.py --row 2 --dry-run
+```
+
+**オプション:**
 - `--row 2`: Excel の2行目を処理（ヘッダーは1行目）
 - `--dry-run`: ドライランモード（XML生成と検証のみ）
-- `--env sample.env`: 環境設定ファイルを指定
+- `--env sample.env`: 環境設定ファイルを指定（Linux推奨）
+- `--verbose` または `-v`: 詳細なデバッグ出力
+- `--skip-validation`: URL検証をスキップ（ネットワーク問題時）
 
 ### 本番実行（実際にeBayに出品）
 
+**Linux環境:**
 ```bash
 python ebay_pipeline.py --row 2 --tokens ebay_tokens.json --add-suffix
 ```
 
+**Windows環境（PowerShell）:**
+```powershell
+# 環境変数を設定（セッションごとに1回）
+$env:EXCEL_PATH="C:/Users/yuki-haru/Documents/メイン管理データ.xlsx"
+$env:PUBLIC_BASE_URL="https://djc-kiku.biz/eBayImages"
+$env:IMAGE_DIR="C:/Users/yuki-haru/eBayImages"
+
+# パイプラインを実行
+python ebay_pipeline.py --row 2 --tokens ebay_tokens.json --add-suffix
+```
+
+**オプション:**
 - `--tokens ebay_tokens.json`: eBayトークンファイルを指定
 - `--add-suffix`: Title末尾に一意サフィックスを付加（Duplicate回避）
 
@@ -139,6 +189,40 @@ Excelファイルは以下の列を含む必要があります:
 - **Image1-5**: 画像URL（https://djc-kiku.biz/eBayImages/...）
 
 ## トラブルシューティング
+
+### Windows環境で`FileNotFoundError: [Errno 2] No such file or directory`が発生する
+
+**原因**: 複数の`.env`ファイルが存在する場合、`python-dotenv`が正しく環境変数を読み込めません。
+
+**解決方法**: PowerShellで環境変数を直接設定してから実行してください：
+
+```powershell
+$env:EXCEL_PATH="C:/Users/yuki-haru/Documents/メイン管理データ.xlsx"
+$env:PUBLIC_BASE_URL="https://djc-kiku.biz/eBayImages"
+$env:IMAGE_DIR="C:/Users/yuki-haru/eBayImages"
+python ebay_pipeline.py --row 2 --dry-run
+```
+
+### 画像検証で`✓ 0 / 5 images validated`が表示される
+
+**原因**: ネットワーク接続問題、ファイアウォール、VPN、またはURLが正しくない可能性があります。
+
+**診断方法**:
+```powershell
+# 詳細なデバッグ出力を表示
+python ebay_pipeline.py --row 2 --dry-run --verbose
+
+# 画像URLを個別にテスト
+python debug_urls.py
+```
+
+**一時的な回避策**:
+```powershell
+# URL検証をスキップ（ネットワーク問題時のみ）
+python ebay_pipeline.py --row 2 --dry-run --skip-validation
+```
+
+### その他のトラブルシューティング
 
 詳細は [USAGE.md](USAGE.md) を参照してください。
 
