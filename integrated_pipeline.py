@@ -9,7 +9,13 @@ import argparse
 import datetime
 from pathlib import Path
 
-from config import PipelineConfig
+try:
+    from config import PipelineConfig
+except ModuleNotFoundError:
+    script_dir = os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() else os.getcwd()
+    if script_dir not in sys.path:
+        sys.path.insert(0, script_dir)
+    from config import PipelineConfig
 from excel_processor_with_deepl import process_workbook, PricingConfig
 from pandas_integrator import integrate_csv_to_excel
 import csv_exporter
