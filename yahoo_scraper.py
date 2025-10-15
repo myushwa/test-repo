@@ -10,7 +10,15 @@ from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.chrome.options import Options
 from webdriver_manager.chrome import ChromeDriverManager
-from config import PipelineConfig
+
+import sys
+try:
+    from config import PipelineConfig
+except ModuleNotFoundError:
+    script_dir = os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() else os.getcwd()
+    if script_dir not in sys.path:
+        sys.path.insert(0, script_dir)
+    from config import PipelineConfig
 
 excel_path = r"C:\Users\yuki-haru\Documents\メイン管理データ.xlsx"
 base_dir = r"C:\Users\yuki-haru\Documents\eBayImages"

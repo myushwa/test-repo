@@ -5,7 +5,15 @@ CSV Exporter - Export eBay draft listings from Excel to CSV
 import pandas as pd
 import re, csv, os, glob, datetime
 from openpyxl import load_workbook
-from config import PipelineConfig
+
+import sys
+try:
+    from config import PipelineConfig
+except ModuleNotFoundError:
+    script_dir = os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() else os.getcwd()
+    if script_dir not in sys.path:
+        sys.path.insert(0, script_dir)
+    from config import PipelineConfig
 
 def normalize_image_urls(s):
     if pd.isna(s):

@@ -5,7 +5,15 @@ Pandas Integration - CSV to Excel Sheet3 B/H column updates
 import pandas as pd
 import os
 from openpyxl import load_workbook
-from config import PipelineConfig
+
+import sys
+try:
+    from config import PipelineConfig
+except ModuleNotFoundError:
+    script_dir = os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() else os.getcwd()
+    if script_dir not in sys.path:
+        sys.path.insert(0, script_dir)
+    from config import PipelineConfig
 
 HTML_FIXED = '''<p><b>IMPORTANT PRICING NOTICE</b></p><ul><li><b>All prices include estimated import duties and taxes (25%)</b></li><li>No hidden fees - customs clearance included</li><li>Free worldwide shipping via DHL Express</li><li>You pay once at checkout - no surprise charges upon delivery</li></ul><p><b>Shipping Information</b></p><ul><li>Free worldwide shipping via DHL Express</li><li>Average delivery time: 3-10 business days</li><li>Full tracking provided within 24 hours</li><li>Professional packaging for safe delivery</li></ul><p><b>Product Details</b></p><ul><li>100% authentic Japanese products</li><li>Carefully inspected before shipping</li><li>Watch movement parts for repair/restoration</li><li>Professional quality components</li></ul><p><b>Customer Satisfaction</b></p><p>We are committed to providing exceptional service.<br>Please contact us with any questions before purchasing.<br>We respond within 12 hours and guarantee prompt resolution of any issues.</p><p><b>Return Policy</b></p><p>30-day return window for all items (buyer pays return shipping).<br>Items must be in original condition.</p><p style="text-align:center;"><b>Thank you for choosing authentic Japanese products from our store.</b></p>'''
 

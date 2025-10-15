@@ -12,15 +12,23 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 import threading
 import time
 from datetime import datetime, timedelta
+import sys
+import os
 
 try:
     from config import PipelineConfig
+except ModuleNotFoundError:
+    script_dir = os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() else os.getcwd()
+    if script_dir not in sys.path:
+        sys.path.insert(0, script_dir)
+    from config import PipelineConfig
+
+try:
     config = PipelineConfig.from_env()
     CLIENT_ID = config.ebay_client_id
     CLIENT_SECRET = config.ebay_client_secret
     RUNAME = config.ebay_runame
 except Exception:
-    import os
     CLIENT_ID = os.getenv("EBAY_CLIENT_ID", "")
     CLIENT_SECRET = os.getenv("EBAY_CLIENT_SECRET", "")
     RUNAME = os.getenv("EBAY_RUNAME", "")
@@ -111,7 +119,6 @@ class eBayTokenManager:
     def __init__(self, token_file=None):
         if token_file is None:
             try:
-                from config import PipelineConfig
                 config = PipelineConfig.from_env()
                 token_file = config.ebay_tokens_path
             except Exception:
