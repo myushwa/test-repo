@@ -9,6 +9,15 @@ from dotenv import load_dotenv
 import image_upload
 import ebay_api
 
+try:
+    from excel_processor_with_deepl import extract_brand
+except ImportError:
+    def extract_brand(title: str) -> str:
+        """Fallback brand extraction if excel_processor_with_deepl is not available"""
+        if not title:
+            return "Unbranded"
+        return title.split()[0] if title else "Unbranded"
+
 def generate_unique_suffix():
     return f" [TEST-{datetime.datetime.now().strftime('%Y%m%d-%H%M%S')}]"
 
@@ -108,21 +117,50 @@ def main():
         print("  Proceeding with available images...")
         print()
 
+    title = str(row_data.get("Title", "NoTitle"))
+    description = str(row_data.get("Description", "Please see photos for condition."))
+    brand = str(row_data.get("Brand", ""))
+    
+    if not brand:
+        brand = extract_brand(title)
+    
+    if args.add_suffix:
+        suffix = generate_unique_suffix()
+        max_title_length = 80 - len(suffix)
+        if len(title) > max_title_length:
+            title = title[:max_title_length]
+            print(f"⚠ Title truncated from {len(title) + len(suffix)} to 80 characters")
+        title += suffix
+        print(f"✓ Added unique suffix to Title: {suffix}")
+        print()
+    elif len(title) > 80:
+        print(f"⚠ Warning: Title is {len(title)} characters (max 80). It will be truncated.")
+        title = title[:80]
+        print()
+    
     item = {
         "SKU": str(row_data.get("SKU", "SKU_MISSING")),
-        "Title": str(row_data.get("Title", "NoTitle")),
+        "Title": title,
+        "Description": description,
+        "Brand": brand,
         "StartPrice": float(row_data.get("StartPrice", 100.0)),
         "ConditionID": int(row_data.get("ConditionID", 3000)),
         "ListingDuration": str(row_data.get("ListingDuration", "GTC")),
         "CategoryID": int(row_data.get("CategoryID", 57720)),
-        "Quantity": int(row_data.get("Quantity", 1))
+        "Quantity": int(row_data.get("Quantity", 1)),
+        "DispatchTimeMax": int(row_data.get("DispatchTimeMax", 5))
     }
-
-    if args.add_suffix:
-        suffix = generate_unique_suffix()
-        item["Title"] += suffix
-        print(f"✓ Added unique suffix to Title: {suffix}")
-        print()
+    
+    pay_id = str(row_data.get("PaymentProfileID", "")).strip()
+    ship_id = str(row_data.get("ShippingProfileID", "")).strip()
+    ret_id = str(row_data.get("ReturnProfileID", "")).strip()
+    
+    if pay_id:
+        item["PaymentProfileID"] = pay_id
+    if ship_id:
+        item["ShippingProfileID"] = ship_id
+    if ret_id:
+        item["ReturnProfileID"] = ret_id
 
     print("Generating AddFixedPriceItem XML...")
     xml_body = ebay_api.build_addfixedprice_xml(item, urls)
