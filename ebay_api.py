@@ -15,6 +15,12 @@ def load_access_token(token_json_path="ebay_tokens.json") -> str:
         raise ValueError("access_token が見つかりません")
     return token
 
+def enforce_title_limit(title, max_length=80):
+    """Enforce eBay's 80-character title limit."""
+    if len(title) <= max_length:
+        return title
+    return title[:max_length]
+
 def build_picture_details(urls):
     lines = ["<PictureDetails>"]
     for u in urls[:5]:
@@ -23,14 +29,55 @@ def build_picture_details(urls):
     return "\n".join(lines)
 
 def build_addfixedprice_xml(item, urls, default_category=57720):
-    title = escape(str(item.get("Title") or "NoTitle"))
+    title = enforce_title_limit(str(item.get("Title") or "NoTitle"), 80)
+    desc = str(item.get("Description") or "Please see photos for condition.")
     price = float(item.get("StartPrice") or 100.0)
     sku = escape(str(item.get("SKU") or "SKU_MISSING"))
     condition_id = int(item.get("ConditionID") or 3000)
     duration = escape(str(item.get("ListingDuration") or "GTC"))
     category_id = int(item.get("CategoryID") or default_category)
     qty = int(item.get("Quantity") or 1)
+    dispatch = int(item.get("DispatchTimeMax") or 5)
+    brand = str(item.get("Brand") or "Unbranded")
+    
     picture_block = build_picture_details(urls)
+    
+    specifics_xml = f"""    <ItemSpecifics>
+      <NameValueList>
+        <Name>Brand</Name>
+        <Value>{escape(brand)}</Value>
+      </NameValueList>
+    </ItemSpecifics>"""
+    
+    pay_id = str(item.get("PaymentProfileID") or "").strip()
+    ship_id = str(item.get("ShippingProfileID") or "").strip()
+    ret_id = str(item.get("ReturnProfileID") or "").strip()
+    
+    if pay_id and ship_id and ret_id:
+        policies_xml = f"""    <SellerProfiles>
+      <SellerPaymentProfile><PaymentProfileID>{escape(pay_id)}</PaymentProfileID></SellerPaymentProfile>
+      <SellerReturnProfile><ReturnProfileID>{escape(ret_id)}</ReturnProfileID></SellerReturnProfile>
+      <SellerShippingProfile><ShippingProfileID>{escape(ship_id)}</ShippingProfileID></SellerShippingProfile>
+    </SellerProfiles>"""
+        return_xml = ""
+        shipping_xml = ""
+    else:
+        policies_xml = ""
+        return_xml = """    <ReturnPolicy>
+      <ReturnsAcceptedOption>ReturnsAccepted</ReturnsAcceptedOption>
+      <RefundOption>MoneyBack</RefundOption>
+      <ReturnsWithinOption>Days_30</ReturnsWithinOption>
+      <ShippingCostPaidByOption>Buyer</ShippingCostPaidByOption>
+    </ReturnPolicy>"""
+        shipping_xml = """    <ShippingDetails>
+      <ShippingType>Flat</ShippingType>
+      <ShipToLocations>Worldwide</ShipToLocations>
+      <ShippingServiceOptions>
+        <ShippingService>EconomyShippingFromOutsideUS</ShippingService>
+        <ShippingServiceCost currencyID="USD">0.0</ShippingServiceCost>
+        <ShippingServicePriority>1</ShippingServicePriority>
+      </ShippingServiceOptions>
+    </ShippingDetails>"""
 
     xml = f'''<?xml version="1.0" encoding="utf-8"?>
 <AddFixedPriceItemRequest xmlns="urn:ebay:apis:eBLBaseComponents">
@@ -39,16 +86,22 @@ def build_addfixedprice_xml(item, urls, default_category=57720):
   <Version>{COMPAT_LEVEL}</Version>
   <Item>
     <SKU>{sku}</SKU>
-    <Title>{title}</Title>
+    <Title>{escape(title)}</Title>
+    <Description><![CDATA[{desc}]]></Description>
     <PrimaryCategory><CategoryID>{category_id}</CategoryID></PrimaryCategory>
     <ConditionID>{condition_id}</ConditionID>
-    <StartPrice currencyID="USD">{price}</StartPrice>
+    <StartPrice currencyID="USD">{price:.2f}</StartPrice>
     <ListingType>FixedPriceItem</ListingType>
     <ListingDuration>{duration}</ListingDuration>
     <Quantity>{qty}</Quantity>
     <Country>JP</Country>
     <Currency>USD</Currency>
     <Location>Tokyo</Location>
+    <DispatchTimeMax>{dispatch}</DispatchTimeMax>
+{specifics_xml}
+{policies_xml}
+{shipping_xml}
+{return_xml}
     {picture_block}
   </Item>
 </AddFixedPriceItemRequest>'''
